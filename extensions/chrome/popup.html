@@ -1,0 +1,67 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>dltg 浏览同步</title>
+  <link rel="stylesheet" href="popup.css" />
+</head>
+<body>
+  <div class="container">
+    <header class="topbar">
+      <div class="status-pill" id="daemonPill">
+        <span class="dot" id="daemonDot"></span>
+        <span id="daemonLabel">正在检查 dltg...</span>
+      </div>
+      <div class="top-actions">
+        <button id="refreshBtn" class="icon-btn" title="刷新状态" aria-label="刷新状态">↻</button>
+        <button id="optionsBtn" class="icon-btn" title="打开设置" aria-label="打开设置">⚙</button>
+      </div>
+    </header>
+
+    <div id="daemonAlert" class="alert hidden"></div>
+
+    <section class="card">
+      <div class="card-header">
+        <span class="card-title">当前页面</span>
+        <span class="badge" id="autoBadge">读取中</span>
+      </div>
+      <div class="preview-box" id="previewText">正在读取当前标签页...</div>
+      <div class="note-row">
+        <input id="noteInput" type="text" maxlength="200" placeholder="可选：补充一句附言（仅手动发送时附带）" />
+      </div>
+      <div class="btn-row">
+        <button id="sendBtn" class="btn primary">立即发送</button>
+        <button id="blacklistBtn" class="btn secondary">屏蔽此域名</button>
+      </div>
+      <div id="actionFeedback" class="feedback hidden"></div>
+    </section>
+
+    <section class="card">
+      <div class="toggle-row">
+        <div>
+          <div class="toggle-title">自动上报浏览网站</div>
+          <div class="toggle-sub" id="pauseInfo">页面级去重 + 黑名单保护</div>
+        </div>
+        <label class="switch">
+          <input type="checkbox" id="autoToggle" />
+          <span class="slider"></span>
+        </label>
+      </div>
+      <div class="pause-row">
+        <button id="pauseBtn" class="btn subtle full">暂停 1 小时</button>
+      </div>
+    </section>
+
+    <section class="card">
+      <div class="card-header">
+        <span class="card-title">最近记录</span>
+      </div>
+      <ul class="history-list" id="historyList">
+        <li class="empty">暂无发送记录</li>
+      </ul>
+    </section>
+  </div>
+  <script type="module" src="popup.js"></script>
+</body>
+</html>

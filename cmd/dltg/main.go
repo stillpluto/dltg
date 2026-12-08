@@ -22,6 +22,7 @@ import (
 	"github.com/pluto/dltg/internal/config"
 	"github.com/pluto/dltg/internal/httpapi"
 	"github.com/pluto/dltg/internal/lock"
+	"github.com/pluto/dltg/internal/nativehost"
 	"github.com/pluto/dltg/internal/service"
 	"github.com/pluto/dltg/internal/tgclient"
 )
@@ -76,10 +77,16 @@ func main() {
 		err = runStatus(args)
 	case "plist":
 		err = runPlist(args)
+	case "native-host":
+		err = runNativeHost(args)
 	case "-h", "--help", "help":
 		printUsage()
 		return
 	default:
+		if strings.HasPrefix(sub, "chrome-extension://") {
+			err = runNativeHost(nil)
+			break
+		}
 		fmt.Fprintf(os.Stderr, "未知子命令: %q\n\n", sub)
 		printUsage()
 		os.Exit(2)
@@ -101,6 +108,7 @@ func printUsage() {
   dltg send [flags] [text...]              通过本地代理发送消息或图片/文件
   dltg status [--config <path>] [--json]   查询本地代理运行状态
   dltg plist [--install] [flags]           生成或安装 macOS launchd LaunchAgent 配置
+  dltg native-host [--install] [flags]     运行或安装 Chrome Native Messaging Host
 
 send 常用参数:
   --file <path>          发送本地图片或文件（缺省则发送纯文本/富文本）
@@ -538,24 +546,7 @@ func runPlist(args []string) error {
 		return err
 	}
 
-	binPath := strings.TrimSpace(*binFlag)
-	if binPath == "" {
-		exe, err := os.Executable()
-		if err != nil {
-			return fmt.Errorf("resolve executable path: %w", err)
-		}
-		if resolved, err := filepath.EvalSymlinks(exe); err == nil {
-			exe = resolved
-		}
-		binPath = exe
-	} else {
-		expanded, err := config.ExpandHome(binPath)
-		if err != nil {
-			return err
-		}
-		binPath = expanded
-	}
-	absBin, err := filepath.Abs(binPath)
+	absBin, err := resolveBinaryPath(*binFlag)
 	if err != nil {
 		return err
 	}
@@ -611,4 +602,112 @@ func runPlist(args []string) error {
 	fmt.Println("  重启服务:   launchctl kickstart -k gui/$(id -u)/com.pluto.dltg")
 	fmt.Printf("  停止并卸载: launchctl bootout gui/$(id -u) %s\n", plistPath)
 	return nil
+}
+
+func resolveBinaryPath(binFlag string) (string, error) {
+	binPath := strings.TrimSpace(binFlag)
+	if binPath == "" {
+		exe, err := os.Executable()
+		if err != nil {
+			return "", fmt.Errorf("resolve executable path: %w", err)
+		}
+		if resolved, err := filepath.EvalSymlinks(exe); err == nil {
+			exe = resolved
+		}
+		binPath = exe
+	} else {
+		expanded, err := config.ExpandHome(binPath)
+		if err != nil {
+			return "", err
+		}
+		binPath = expanded
+	}
+	return filepath.Abs(binPath)
+}
+
+type configErrorClient struct {
+	err error
+}
+
+func (c configErrorClient) domainErr() error {
+	return &service.DomainError{
+		Code:    service.ErrorCode("CONFIG_ERROR"),
+		Message: fmt.Sprintf("读取 dltg 配置失败: %v", c.err),
+	}
+}
+
+func (c configErrorClient) Status(context.Context) (*service.StatusResponse, error) {
+	return nil, c.domainErr()
+}
+
+func (c configErrorClient) SendText(context.Context, httpapi.SendMessagePayload) (*service.SendResult, error) {
+	return nil, c.domainErr()
+}
+
+func runNativeHost(args []string) error {
+	fs := flag.NewFlagSet("native-host", flag.ContinueOnError)
+	cfgFlag := fs.String("config", "", "配置文件路径（仅用于手动 stdio 调试）")
+	installFlag := fs.Bool("install", false, "安装 Chrome/Chromium NativeMessagingHosts manifest")
+	uninstallFlag := fs.Bool("uninstall", false, "卸载 NativeMessagingHosts manifest")
+	browserFlag := fs.String("browser", "chrome", "目标浏览器: chrome | chromium | brave | edge | arc")
+	extIDFlag := fs.String("extension-id", nativehost.DefaultExtensionID, "允许的 Chrome 扩展 ID（支持逗号分隔多个）")
+	binFlag := fs.String("bin", "", "dltg 可执行文件绝对路径（默认自动探测当前可执行文件）")
+	if err := fs.Parse(args); err != nil {
+		return err
+	}
+
+	if *installFlag && *uninstallFlag {
+		return errors.New("--install 与 --uninstall 不能同时指定")
+	}
+
+	if *installFlag || *uninstallFlag {
+		if strings.TrimSpace(*cfgFlag) != "" {
+			return errors.New("安装或卸载 Native Messaging Host 时不支持指定 --config（Chrome 启动宿主时默认读取 ~/.config/dltg/config.toml 或环境变量 DLTG_CONFIG）")
+		}
+		if *uninstallFlag {
+			removedPath, err := nativehost.UninstallManifest(*browserFlag)
+			if err != nil {
+				return err
+			}
+			fmt.Printf("已卸载 Native Messaging Host manifest: %s\n", removedPath)
+			return nil
+		}
+
+		absBin, err := resolveBinaryPath(*binFlag)
+		if err != nil {
+			return err
+		}
+		extIDs := strings.Split(*extIDFlag, ",")
+		installedPath, err := nativehost.InstallManifest(*browserFlag, absBin, extIDs)
+		if err != nil {
+			return err
+		}
+		fmt.Printf("已安装 Native Messaging Host manifest: %s\n", installedPath)
+		fmt.Printf("宿主可执行文件: %s\n", absBin)
+		fmt.Printf("允许扩展来源: chrome-extension://%s/\n", strings.Join(nonEmptyTrimmed(extIDs), "/, chrome-extension://"))
+		fmt.Println("下一步：在 Chrome 打开 chrome://extensions，开启开发者模式并「加载已解压的扩展程序」选择仓库中的 extensions/chrome 目录。")
+		return nil
+	}
+
+	var client nativehost.Client
+	httpClient, err := buildClientFromFlags(*cfgFlag)
+	if err != nil {
+		client = configErrorClient{err: err}
+	} else {
+		client = httpClient
+	}
+
+	ctx, stop := signal.NotifyContext(context.Background(), syscall.SIGINT, syscall.SIGTERM)
+	defer stop()
+	return nativehost.ServeStdio(ctx, os.Stdin, os.Stdout, client)
+}
+
+func nonEmptyTrimmed(items []string) []string {
+	out := make([]string, 0, len(items))
+	for _, s := range items {
+		if t := strings.TrimSpace(s); t != "" {
+			out = append(out, t)
+		}
+	}
+	return out
 }

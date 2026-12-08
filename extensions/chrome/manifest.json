@@ -1,0 +1,47 @@
+{
+  "manifest_version": 3,
+  "name": "dltg 浏览同步",
+  "version": "0.1.0",
+  "description": "在浏览网页时通过本机 dltg 守护进程向绑定的 Telegram 账号同步当前正在浏览的网站",
+  "key": "MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEApG9J8nsOkL+Q4tkenJor/HfX6PSPT0pdb70ahgZBF/jjweK/2388kiNhqxE9zsfCByghLBIDexSG9yqqtPKFHadglVzT9GOW5jWPZaZIwTP4GiLflNwJ/WAQYLYyeVkpZrNLM7umeeROfKlZdBxtJbTRNshbbaBw/YxRBMbQpsm08oFHHNGoSwx1rvLs9nitUqDdAT7h3b2kj9zHI4SPePfnqyceSN8dfN9LGGf6cWbtFwOrJp99sP/42VsSQKliXjiqDxeN/2r3jsRaJirxVR105NLPlMg8IG819moQmBgNFxRtN3eeVM7fjxpecb4156yhk9/mpzkKGUBNBAf1rwIDAQAB",
+  "permissions": [
+    "tabs",
+    "storage",
+    "idle",
+    "alarms",
+    "nativeMessaging"
+  ],
+  "background": {
+    "service_worker": "background.js",
+    "type": "module"
+  },
+  "action": {
+    "default_popup": "popup.html",
+    "default_title": "dltg 浏览同步",
+    "default_icon": {
+      "16": "icons/icon16.png",
+      "32": "icons/icon32.png",
+      "48": "icons/icon48.png",
+      "128": "icons/icon128.png"
+    }
+  },
+  "options_page": "options.html",
+  "commands": {
+    "send-current-page": {
+      "suggested_key": {
+        "default": "Alt+Shift+T",
+        "mac": "Alt+Shift+T"
+      },
+      "description": "立即通过 dltg 发送当前网页"
+    },
+    "toggle-auto-report": {
+      "description": "开启或关闭自动上报"
+    }
+  },
+  "icons": {
+    "16": "icons/icon16.png",
+    "32": "icons/icon32.png",
+    "48": "icons/icon48.png",
+    "128": "icons/icon128.png"
+  }
+}

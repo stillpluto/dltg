@@ -155,3 +155,40 @@ ln -sf /Users/pluto/dltg/hooks/antigravity_new_session_tg.py ~/.gemini/config/ho
 
 并在 `~/.gemini/config/hooks.json` 中注册 `SessionStart` 与 `PreInvocation` 两个生命周期事件。
 
+---
+
+## 7. Chrome 浏览同步扩展（Native Messaging）
+
+仓库内置了一个 Manifest V3 Chrome 扩展（[extensions/chrome](extensions/chrome)），通过 Chrome **Native Messaging** 与本机 `dltg` 通信（无需把 `auth_token` 写入浏览器存储），支持**页面级自动上报 + 黑名单过滤**以及**弹窗/快捷键手动一键发送**。
+
+### 7.1 安装 Native Messaging Host
+
+编译最新 `dltg` 并向 Chrome 注册宿主清单（默认生成 `~/Library/Application Support/Google/Chrome/NativeMessagingHosts/com.pluto.dltg.json`）：
+
+```bash
+cd /Users/pluto/dltg
+go build -o ./bin/dltg.tmp ./cmd/dltg && mv -f ./bin/dltg.tmp ./bin/dltg
+dltg native-host --install
+```
+
+> 如使用 Arc、Brave、Edge 或 Chromium，可追加 `--browser arc` / `brave` / `edge` / `chromium`。如需卸载，可执行 `dltg native-host --uninstall`。
+
+### 7.2 在 Chrome 中加载扩展
+
+1. 打开 `chrome://extensions`，开启右上角**开发者模式**；
+2. 点击**加载已解压的扩展程序**，选择 `/Users/pluto/dltg/extensions/chrome`；
+3. 由于 `manifest.json` 已固定公钥 `"key"`，加载后的扩展 ID 恒为 `ainlhncehlmdlegipeaanojomjfilnga`，与 `dltg native-host --install` 生成的 `allowed_origins` 自动匹配；
+4. 点击工具栏扩展图标即可查看连接状态、手动发送当前页（支持快捷键 `Alt+Shift+T`）、一键屏蔽当前域名或暂停 1 小时。
+
+### 7.3 默认自动上报策略与隐私边界
+
+- **发送格式**：`我正在浏览 <标题> (<域名>)`（自动移除 `www.`、未读数角标与过长标题，不发送完整 URL 与 query 参数）；
+- **防刷屏机制**：页签激活并聚焦停留 **10 秒**后触发；同页面冷却 **15 分钟**；全局最小上报间隔 **30 秒**；自动上报默认 `silent: true`；
+- **隐私过滤**：硬性跳过 `chrome://`、内网/本机地址、无痕窗口、空闲锁屏状态与常见登录/支付路径；默认屏蔽搜索引擎结果页以及邮箱、密码管理器、支付网站黑名单（可在扩展设置页自定义）。
+
+### 7.4 常见排查
+
+- 扩展提示「未安装 Native Messaging Host」：确认已执行 `dltg native-host --install`，且 `manifest` 中的 `path` 指向有效的可执行文件；
+- 扩展提示「无法连接到本地 dltg 服务」：运行 `dltg status` 检查 `dltg serve` / LaunchAgent 是否正在运行。
+
+

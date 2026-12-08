@@ -1,0 +1,91 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>dltg 浏览同步设置</title>
+  <link rel="stylesheet" href="options.css" />
+</head>
+<body>
+  <main class="page">
+    <header class="header">
+      <div>
+        <h1>dltg 浏览同步设置</h1>
+        <p class="subtitle">策略：页面级自动上报 + 黑名单过滤 · 通过 Native Messaging 与本地 dltg 通信</p>
+      </div>
+      <button id="testConnBtn" class="btn secondary">测试连接 dltg</button>
+    </header>
+
+    <div id="connStatus" class="banner hidden"></div>
+
+    <form id="settingsForm" class="card">
+      <h2>基本行为</h2>
+      <div class="check-grid">
+        <label class="check-item">
+          <input type="checkbox" id="autoEnabled" />
+          <span>启用自动上报</span>
+        </label>
+        <label class="check-item">
+          <input type="checkbox" id="autoSilent" />
+          <span>自动上报默认静音发送（silent）</span>
+        </label>
+        <label class="check-item">
+          <input type="checkbox" id="manualSilent" />
+          <span>手动发送也静音发送</span>
+        </label>
+        <label class="check-item">
+          <input type="checkbox" id="blockSearchEngines" />
+          <span>屏蔽搜索引擎结果页（防暴露搜索词）</span>
+        </label>
+      </div>
+
+      <h2>防刷屏与冷却</h2>
+      <div class="field-grid">
+        <label class="field">
+          <span>停留触发时间（秒，3–120）</span>
+          <input type="number" id="dwellSeconds" min="3" max="120" required />
+        </label>
+        <label class="field">
+          <span>同页面冷却时间（分钟，1–1440）</span>
+          <input type="number" id="pageCooldownMinutes" min="1" max="1440" required />
+        </label>
+        <label class="field">
+          <span>全局最小上报间隔（秒，5–600）</span>
+          <input type="number" id="globalMinIntervalSeconds" min="5" max="600" required />
+        </label>
+      </div>
+
+      <h2>文案格式</h2>
+      <div class="field-grid two">
+        <label class="field">
+          <span>消息前缀</span>
+          <input type="text" id="prefix" maxlength="40" required />
+        </label>
+        <label class="field">
+          <span>标题最大长度（20–200）</span>
+          <input type="number" id="maxTitleLength" min="20" max="200" required />
+        </label>
+      </div>
+      <div class="preview-line">
+        <span>发送预览：</span>
+        <code id="formatPreview"></code>
+      </div>
+
+      <div class="blacklist-header">
+        <div>
+          <h2>域名黑名单（每行一个域名，匹配主域名及子域名）</h2>
+          <p class="hint">自动跳过 chrome://、内网 IP、无痕窗口及常见登录/支付路径。</p>
+        </div>
+        <button type="button" id="resetBlacklistBtn" class="btn subtle">恢复默认黑名单</button>
+      </div>
+      <textarea id="blacklistText" rows="10" spellcheck="false" placeholder="mail.google.com&#10;alipay.com"></textarea>
+
+      <div class="footer-actions">
+        <span id="saveMsg" class="save-msg"></span>
+        <button type="submit" class="btn primary">保存设置</button>
+      </div>
+    </form>
+  </main>
+  <script type="module" src="options.js"></script>
+</body>
+</html>
