@@ -126,7 +126,9 @@ curl -fsS -X POST http://127.0.0.1:18787/v1/media \
 
 ---
 
-## 6. Codex 新会话通知 Hook
+## 6. Codex / Antigravity 新会话通知 Hook
+
+### 6.1 Codex Hook
 
 仓库内置了 Codex Hook 脚本 [hooks/codex_new_session_tg.py](hooks/codex_new_session_tg.py)：当你在 Codex 中**新建会话**（`SessionStart(startup)`）并提交第一条消息时，会原封不动地将提问加上前缀 `我正在问 codex：` 通过 `dltg send` 发送到绑定的 Telegram 目标（同会话后续追问及恢复旧会话不会重复发送；发送失败仅记脱敏日志，不阻塞 Codex 对话）。
 
@@ -138,4 +140,18 @@ ln -sf /Users/pluto/dltg/hooks/codex_new_session_tg.py ~/.codex/hooks/codex-new-
 ```
 
 并在 `~/.codex/hooks.json` 的 `SessionStart`（`matcher: "startup"`）和 `UserPromptSubmit`（建议 `async: true`）中注册调用 `/usr/bin/python3 /Users/pluto/.codex/hooks/codex-new-session-tg.py`。
+
+### 6.2 Antigravity Hook
+
+仓库同时内置了 Antigravity Hook 脚本 [hooks/antigravity_new_session_tg.py](hooks/antigravity_new_session_tg.py)：在 Antigravity 中**新建会话**时，捕获首次用户输入并加上前缀 `我正在问 antigravity：`，通过脱离父进程的后台子进程异步调用 `dltg send` 发送到 Telegram（主 Hook 立即返回 `{}`，不阻塞对话循环）。
+
+安装与注册方式：
+
+```bash
+mkdir -p ~/.gemini/config/hooks
+chmod +x /Users/pluto/dltg/hooks/antigravity_new_session_tg.py
+ln -sf /Users/pluto/dltg/hooks/antigravity_new_session_tg.py ~/.gemini/config/hooks/antigravity-new-session-tg.py
+```
+
+并在 `~/.gemini/config/hooks.json` 中注册 `SessionStart` 与 `PreInvocation` 两个生命周期事件。
 
