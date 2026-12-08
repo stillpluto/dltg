@@ -123,3 +123,19 @@ curl -fsS -X POST http://127.0.0.1:18787/v1/media \
   -F "caption=运行监控截图" \
   -F "idempotency_key=shot-20261208"
 ```
+
+---
+
+## 6. Codex 新会话通知 Hook
+
+仓库内置了 Codex Hook 脚本 [hooks/codex_new_session_tg.py](hooks/codex_new_session_tg.py)：当你在 Codex 中**新建会话**（`SessionStart(startup)`）并提交第一条消息时，会原封不动地将提问加上前缀 `我正在问 codex：` 通过 `dltg send` 发送到绑定的 Telegram 目标（同会话后续追问及恢复旧会话不会重复发送；发送失败仅记脱敏日志，不阻塞 Codex 对话）。
+
+安装与注册方式：
+
+```bash
+chmod +x /Users/pluto/dltg/hooks/codex_new_session_tg.py
+ln -sf /Users/pluto/dltg/hooks/codex_new_session_tg.py ~/.codex/hooks/codex-new-session-tg.py
+```
+
+并在 `~/.codex/hooks.json` 的 `SessionStart`（`matcher: "startup"`）和 `UserPromptSubmit`（建议 `async: true`）中注册调用 `/usr/bin/python3 /Users/pluto/.codex/hooks/codex-new-session-tg.py`。
+
