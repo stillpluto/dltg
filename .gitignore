@@ -1,0 +1,13 @@
+# 编译产物
+/dltg
+/bin/
+
+# 本地敏感配置、会话、锁与 Socket 文件
+config.toml
+session.json
+*.lock
+*.sock
+
+# 日志与系统文件
+*.log
+.DS_Store
